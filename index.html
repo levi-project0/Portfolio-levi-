@@ -442,9 +442,14 @@ const db = firebase.firestore();
 // (من Cloudinary Dashboard: اسم الحساب Cloud name، ومن
 // Settings → Upload → Upload presets → أنشئ preset بوضع Unsigned)
 // ============================================================
-const CLOUDINARY_CLOUD_NAME = "huvtba7n";
-const CLOUDINARY_UPLOAD_PRESET = "iyzgmjna";
+const CLOUDINARY_CLOUD_NAME = "gti197df";
+const CLOUDINARY_UPLOAD_PRESET = "Accessories";
 // ============================================================
+// معرّف فريد لهذا الموقع — يُستخدم لعزل بياناته في Firestore عن
+// أي موقع آخر يستعمل نفس مشروع Firebase، حتى لا يظهر منشور
+// من موقع في الموقع الآخر
+// ============================================================
+const SITE_ID = "site_website";
 
 let SECRET_WORD = "بونوار"; // القيمة الافتراضية، تُستبدل بالقيمة المحفوظة في Firestore عند تحميل الصفحة
 const SETTINGS_CODE = "0645225409";
@@ -454,7 +459,7 @@ let currentManageType = 'video';
 
 async function loadSecretWord(){
   try{
-    const doc = await db.collection('config').doc('settings').get();
+    const doc = await db.collection('config').doc(SITE_ID + '_settings').get();
     if(doc.exists && doc.data().secretWord){
       SECRET_WORD = doc.data().secretWord;
     }
@@ -471,7 +476,7 @@ function showView(id){
 
 async function getList(type){
   try{
-    const snap = await db.collection(type).orderBy('date','asc').get();
+    const snap = await db.collection(SITE_ID + '_' + type).orderBy('date','asc').get();
     return snap.docs.map(d=>{
       const data = d.data();
       return {
@@ -532,7 +537,7 @@ async function uploadFile(file, type, onStatus){
     ? cloudinaryVideoThumbnail(mainUrl)
     : mainUrl;
 
-  await db.collection(type).add({
+  await db.collection(SITE_ID + '_' + type).add({
     name: file.name,
     size: file.size,
     date: firebase.firestore.FieldValue.serverTimestamp(),
@@ -696,7 +701,7 @@ document.getElementById('saveSecretBtn').addEventListener('click', async ()=>{
     return;
   }
   try{
-    await db.collection('config').doc('settings').set({ secretWord: newWord });
+    await db.collection('config').doc(SITE_ID + '_settings').set({ secretWord: newWord });
     SECRET_WORD = newWord;
     status.textContent = 'تم حفظ كلمة السر الجديدة بنجاح';
   }catch(e){
@@ -739,7 +744,7 @@ async function loadManageList(type){
       ev.stopPropagation();
       if(!confirm(`هل تريد حذف "${f.name}"؟`)) return;
       try{
-        await db.collection(type).doc(f.id).delete();
+        await db.collection(SITE_ID + '_' + type).doc(f.id).delete();
         await loadManageList(type);
         await refreshCounts();
       }catch(err){
